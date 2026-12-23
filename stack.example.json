@@ -1,0 +1,25 @@
+{
+  "mantis_url": "http://127.0.0.1:8787",
+  "opencode_cli": "",
+  "node_name": "node-1",
+  "ports": {
+    "mantis": 8787,
+    "postgres": 5433,
+    "mongodb": 27017,
+    "redis": 6379,
+    "opencode": 4096,
+    "scopesentry": 8082
+  },
+  "paths": {
+    "app": ".",
+    "services": "services",
+    "secrets": "secrets",
+    "logs": "logs",
+    "temp": "temp"
+  },
+  "enable": {
+    "opencode": true,
+    "scopesentry": true,
+    "scopesentry_scan": true
+  }
+}

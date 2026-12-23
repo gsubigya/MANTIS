@@ -1,0 +1,20 @@
+{
+  "_comment": "Copy to config.json (or point MANTIS_CONFIG at another path). Only database and skill_dir belong here; LLM and other settings live in the UI or environment.",
+  "_comment_database": "PostgreSQL connection. Precedence: env MANTIS_PG_DSN > database.dsn > the fields below.",
+  "database": {
+    "host": "127.0.0.1",
+    "port": 5433,
+    "user": "mantis",
+    "password": "",
+    "dbname": "mantis",
+    "sslmode": "disable"
+  },
+  "_comment_database_dsn": "Alternative form: replace the fields above with database.dsn (a full connection string).",
+  "_example_database_dsn": {
+    "database": {
+      "dsn": "postgres://user:pass@db.example.com:5432/mantis?sslmode=require"
+    }
+  },
+  "_comment_skill_dir": "Skill root (one directory per skill, each with SKILL.md). Precedence: env MANTIS_SKILL_DIR > skill_dir > ./skills next to the executable.",
+  "skill_dir": "skills"
+}

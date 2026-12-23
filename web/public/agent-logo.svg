@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="MANTIS">
+  <defs>
+    <linearGradient id="flame" x1="0.2" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#F0602E"/>
+      <stop offset="0.55" stop-color="#D63B1C"/>
+      <stop offset="1" stop-color="#A81C0B"/>
+    </linearGradient>
+    <mask id="flameCut">
+      <path d="M120 12 C150 50 176 78 184 118 C192 158 178 196 150 216 C122 236 82 232 62 204 C40 174 46 140 66 112 C80 92 96 74 100 48 C108 64 118 74 128 82 C136 60 132 34 120 12 Z" fill="#fff"/>
+      <path d="M124 118 C138 140 148 156 148 178 C148 200 136 214 120 214 C104 214 94 200 94 184 C94 164 110 150 116 134 C119 128 122 122 124 118 Z" fill="#000"/>
+    </mask>
+  </defs>
+  <path d="M120 12 C150 50 176 78 184 118 C192 158 178 196 150 216 C122 236 82 232 62 204 C40 174 46 140 66 112 C80 92 96 74 100 48 C108 64 118 74 128 82 C136 60 132 34 120 12 Z" fill="url(#flame)" mask="url(#flameCut)"/>
+</svg>

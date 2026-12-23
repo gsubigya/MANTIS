@@ -1,0 +1,46 @@
+====================================================================
+ MANTIS PLATFORM - ENDPOINT MAP (defaults)
+====================================================================
+
+WEB / API
+  MANTIS UI + API ............... http://127.0.0.1:8787
+  MANTIS traffic proxy .......... 127.0.0.1:8788
+  ScopeSentry UI + API .......... http://127.0.0.1:8082
+  ScopeSentry MCP ............... http://127.0.0.1:8082/mcp      (header X-API-Key)
+  opencode server ............... http://127.0.0.1:4096         (Basic auth, user "opencode")
+  Burp MCP (when Burp runs) ...... http://127.0.0.1:9876/mcp     (Streamable HTTP)
+                                  http://127.0.0.1:9876/         (legacy SSE)
+
+DATA / INFRASTRUCTURE
+  PostgreSQL .................... 127.0.0.1:5433   (database/user: mantis)
+  MongoDB ....................... 127.0.0.1:27017  (ScopeSentry)
+  Redis ......................... 127.0.0.1:6379
+  ScopeSentry scan node ......... worker, no port (NodeName: node-1)
+
+AI
+  SubQ Savant inference API ..... https://opencode.ai/inference/openai/v1
+                                  OpenAI-compatible; model: subq-savant-1.4-free
+  opencode MCP bridge ........... stdio, no port
+
+PORTS ARE CONFIGURABLE in stack.json (created by install.ps1).
+
+SECRETS
+  secrets\mantis-admin-password.txt ........ MANTIS web login (user: mantis)
+  secrets\mantis-token.txt ................. MANTIS API JWT
+  secrets\postgres-password.txt ............ PostgreSQL
+  secrets\redis-password.txt ............... Redis
+  secrets\opencode-server-password.txt ..... opencode serve basic auth
+  secrets\scopesentry-api-key.txt .......... ScopeSentry MCP key
+  secrets\llm-config.json .................. LLM URL / key / model
+  (ScopeSentry initial login password is printed by its first start and stored
+   in services\scopesentry\PASSWORD)
+
+CONTROL
+  mantis.cmd ............................. interactive menu
+  mantis.cmd start|stop|restart|status|logs
+  python mantis-keeper.py <command> ....... same from any terminal
+  python mantis-keeper.py llm ............. re-apply + validate the LLM
+
+  The supervisor places every child in a Windows Job Object with
+  KILL_ON_JOB_CLOSE: if the supervisor dies, the whole stack dies with it.
+====================================================================

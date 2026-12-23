@@ -1,0 +1,16 @@
+# MANTIS platform requirements
+#
+# No third-party Python packages are required: the keeper and installer
+# helpers use the Python standard library only.
+#
+# System prerequisites (Windows 10/11):
+#   Python 3.9+     https://www.python.org/downloads/
+#   Go 1.24+        https://go.dev/dl/            (builds MANTIS and ScopeSentry)
+#   Node.js 20+     https://nodejs.org/           (builds the web UI; npm included)
+#   Git             https://git-scm.com/download/win
+#
+# Optional:
+#   opencode CLI    https://opencode.ai           (enables the opencode MCP bridge)
+#   Burp Suite + the MCP Server extension from the BApp Store (Burp MCP)
+#   Pillow          only needed to regenerate the favicon from a logo image
+#
