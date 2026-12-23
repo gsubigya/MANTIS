@@ -1,4 +1,14 @@
-# MANTIS
+<p align="center">
+  <img src="logo.png" alt="MANTIS logo" width="140" />
+</p>
+
+<h1 align="center">MANTIS</h1>
+
+<p align="center"><strong>Autonomous penetration testing, powered by AI.</strong></p>
+
+<p align="center">Self-hosted web console &middot; multi-agent engine &middot; asset graph &middot; traffic recording &middot; MCP integrations</p>
+
+---
 
 **MANTIS** is a self-hosted, AI-driven penetration-testing platform. It gives you a web console,
 an autonomous multi-agent engine, a shared asset graph, traffic recording, findings management
