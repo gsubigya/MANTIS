@@ -1,6 +1,7 @@
 ---
 name: burp-mcp
 description: Use when working with Burp Suite through the `burp` MCP server - reading Proxy HTTP or WebSocket history, sending HTTP/1.1 or HTTP/2 requests through Burp, creating Repeater or Intruder tabs, generating or polling Burp Collaborator payloads, reading scanner issues, encoding/decoding, or reading and changing Burp configuration. Also use when a `burp` tool call hangs, is denied, or the server will not connect.
+mcps: burp-mcp
 ---
 
 # Burp Suite MCP server

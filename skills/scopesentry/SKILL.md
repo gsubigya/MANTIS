@@ -1,7 +1,8 @@
 ---
-
-## name: scopesentry-mcp
+name: scopesentry
 description: Manage the ScopeSentry security scanning platform (projects, tasks, templates, assets, nodes) through ScopeSentry MCP. Use when the user mentions ScopeSentry, MCP, API keys, scan tasks, or asset queries.
+mcps: ScopeSentry
+---
 
 # ScopeSentry MCP 使用指南
 

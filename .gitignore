@@ -1,0 +1,25 @@
+# runtime state and secrets - never commit
+secrets/
+services/
+downloads/
+logs/
+temp/
+data/
+vendor/
+third_party/
+bin/
+node_modules/
+.next/
+out/
+server/webui/dist/
+dist/
+*.exe
+*.exe~
+config.json
+stack.json
+jwt.key
+.env
+*.log
+.cache/
+__pycache__/
+*.pyc

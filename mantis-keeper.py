@@ -30,6 +30,7 @@ import urllib.request
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 IS_WIN = os.name == "nt"
+EXE = ".exe" if IS_WIN else ""
 
 # ---------------------------------------------------------------- config
 def load_config():
@@ -42,6 +43,7 @@ def load_config():
 
 CFG = load_config()
 PORTS = CFG.get("ports", {})
+EXTRA_PATH = CFG.get("extra_path", [])
 PATHS = CFG.get("paths", {})
 ENABLE = CFG.get("enable", {})
 
@@ -156,6 +158,16 @@ def create_job():
         return None
     return job
 
+def _pdeathsig():
+    """Linux: kill the child when the supervisor dies (job-object equivalent)."""
+    try:
+        import ctypes
+        libc = ctypes.CDLL("libc.so.6", use_errno=True)
+        libc.prctl(1, signal.SIGKILL)  # PR_SET_PDEATHSIG
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def assign_job(job, proc):
     if not job or not IS_WIN:
         return
@@ -175,6 +187,8 @@ def find_opencode_cli():
     candidates = [
         os.path.join(local, "Programs", "ai.opencode.desktop", "opencode-cli.exe"),
         os.path.join(local, "Programs", "opencode", "opencode.exe"),
+        os.path.expanduser("~/.opencode/bin/opencode"),
+        "/usr/local/bin/opencode",
     ]
     for c in candidates:
         if os.path.exists(c):
@@ -195,7 +209,7 @@ def build_services():
             log("[%s] not installed (%s) - skipped" % (svc["name"], svc["exe"]))
 
     add(dict(name="postgres", port=PORTS.get("postgres", 5433), timeout=40,
-             exe=os.path.join(SERVICES, "pgsql", "bin", "postgres.exe"),
+             exe=os.path.join(SERVICES, "pgsql", "bin", "postgres" + EXE),
              args=["-D", os.path.join(SERVICES, "pgsql-data")],
              cwd=os.path.join(SERVICES, "pgsql", "bin"), env=base_env,
              log=os.path.join(LOGS, "postgres.log"), stop="pg"))
@@ -207,27 +221,27 @@ def build_services():
             "REDIS_PORT": str(PORTS.get("redis", 6379)),
             "REDIS_PASSWORD": read_secret("redis-password.txt"), "TIMEZONE": "UTC",
         })
-        add(dict(name="mongodb", port=PORTS.get("mongodb", 27017), timeout=60,
-                 exe=os.path.join(SERVICES, "mongodb", "bin", "mongod.exe"),
+        add(dict(name="mongodb", port=PORTS.get("mongodb", 27017), timeout=600,
+                 exe=os.path.join(SERVICES, "mongodb", "bin", "mongod" + EXE),
                  args=["--dbpath", os.path.join(SERVICES, "mongodb-data"),
                        "--port", str(PORTS.get("mongodb", 27017)), "--bind_ip", "127.0.0.1",
                        "--logpath", os.path.join(LOGS, "mongod.log"), "--logappend"],
                  cwd=os.path.join(SERVICES, "mongodb"), env=base_env,
                  log=os.path.join(LOGS, "mongodb.out.log"), stop="term"))
         add(dict(name="redis", port=PORTS.get("redis", 6379), timeout=30,
-                 exe=os.path.join(SERVICES, "redis", "redis-server.exe"),
+                 exe=os.path.join(SERVICES, "redis", "redis-server" + EXE),
                  args=["--port", str(PORTS.get("redis", 6379)), "--bind", "127.0.0.1",
                        "--requirepass", read_secret("redis-password.txt"),
                        "--dir", os.path.join(SERVICES, "redis-data")],
                  cwd=os.path.join(SERVICES, "redis"), env=base_env,
                  log=os.path.join(LOGS, "redis.log"), stop="redis"))
         add(dict(name="scopesentry", port=PORTS.get("scopesentry", 8082), timeout=60, depends=["mongodb", "redis"],
-                 exe=os.path.join(SERVICES, "scopesentry", "ScopeSentry.exe"), args=[],
+                 exe=os.path.join(SERVICES, "scopesentry", "ScopeSentry" + EXE), args=[],
                  cwd=os.path.join(SERVICES, "scopesentry"), env=env_ss,
                  log=os.path.join(LOGS, "scopesentry.log"), stop="term"))
         if ENABLE.get("scopesentry_scan", True):
             add(dict(name="scopesentry-scan", port=None, timeout=15, depends=["mongodb", "redis", "scopesentry"],
-                     exe=os.path.join(SERVICES, "scopesentry-scan", "ScopeSentryScan.exe"), args=[],
+                     exe=os.path.join(SERVICES, "scopesentry-scan", "ScopeSentryScan" + EXE), args=[],
                      cwd=os.path.join(SERVICES, "scopesentry-scan"),
                      env=dict(env_ss, NodeName=CFG.get("node_name", "node-1")),
                      log=os.path.join(LOGS, "scopesentry-scan.log"), stop="term"))
@@ -240,9 +254,9 @@ def build_services():
                  log=os.path.join(LOGS, "opencode.log"), stop="term"))
 
     env_app = dict(base_env)
-    env_app["PATH"] = os.path.join(BASE, "bin") + os.pathsep + env_app.get("PATH", "")
+    env_app["PATH"] = os.pathsep.join([os.path.join(BASE, "bin")] + EXTRA_PATH + [env_app.get("PATH", "")])
     add(dict(name="mantis", port=PORTS.get("mantis", 8787), timeout=90,
-             exe=os.path.join(APP, "mantis.exe"), args=[], cwd=APP, env=env_app,
+             exe=os.path.join(APP, "mantis" + EXE), args=[], cwd=APP, env=env_app,
              log=os.path.join(LOGS, "mantis.log"), stop="term"))
     return svcs
 
@@ -265,7 +279,7 @@ class Supervisor:
             missing = False
             for dep in svc.get("depends", []):
                 dep_svc = next((x for x in self.services if x["name"] == dep), None)
-                if dep_svc and dep_svc["port"] and not wait_port(dep_svc["port"], 120):
+                if dep_svc and dep_svc["port"] and not wait_port(dep_svc["port"], 600):
                     log("[%s] dependency %s not ready - skipping" % (svc["name"], dep))
                     missing = True
                     break
@@ -275,9 +289,10 @@ class Supervisor:
             out = open(svc["log"], "ab")
             flags = 0x08000000 | 0x00000200 if IS_WIN else 0  # CREATE_NO_WINDOW | NEW_PROCESS_GROUP
             try:
+                extra = {"creationflags": flags} if IS_WIN else {"preexec_fn": _pdeathsig}
                 proc = subprocess.Popen([svc["exe"]] + svc["args"], cwd=svc["cwd"], env=svc["env"],
                                         stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                        creationflags=flags, close_fds=True)
+                                        close_fds=True, **extra)
             except OSError as exc:
                 log("[%s] failed to start: %s" % (svc["name"], exc))
                 out.close()
@@ -324,7 +339,7 @@ class Supervisor:
                 continue
             if svc["stop"] == "pg" and proc.poll() is None:
                 try:
-                    subprocess.run([os.path.join(SERVICES, "pgsql", "bin", "pg_ctl.exe"), "-D",
+                    subprocess.run([os.path.join(SERVICES, "pgsql", "bin", "pg_ctl" + EXE), "-D",
                                     os.path.join(SERVICES, "pgsql-data"), "stop", "-m", "fast", "-w"],
                                    timeout=60, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                     log("[postgres] stopped gracefully")
@@ -333,7 +348,7 @@ class Supervisor:
                     pass
             elif svc["stop"] == "redis" and proc.poll() is None:
                 try:
-                    subprocess.run([os.path.join(SERVICES, "redis", "redis-cli.exe"), "-h", "127.0.0.1",
+                    subprocess.run([os.path.join(SERVICES, "redis", "redis-cli" + EXE), "-h", "127.0.0.1",
                                     "-p", str(PORTS.get("redis", 6379)), "shutdown", "nosave"],
                                    timeout=15, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                    env=dict(os.environ, REDISCLI_AUTH=read_secret("redis-password.txt")))
@@ -396,7 +411,7 @@ class Supervisor:
         token = read_secret("mantis-token.txt")
         if not token:
             pw = read_secret("mantis-admin-password.txt")
-            login = self._http("POST", base + "/api/auth/login", {"username": "mantis", "password": pw})
+            login = self._http("POST", base + "/api/auth/login", {"username": "MANTIS", "password": pw})
             token = login.get("token") or ""
         payload = {
             "name": cfg.get("name") or "Primary LLM",
@@ -481,9 +496,10 @@ def cmd_start():
         os.remove(STOPFLAG)
     launch_time = time.time()
     flags = 0x00000008 | 0x00000200 | 0x08000000 if IS_WIN else 0
-    subprocess.Popen([sys.executable, os.path.abspath(__file__), "run"], creationflags=flags,
+    detach = {"creationflags": flags} if IS_WIN else {"start_new_session": True}
+    subprocess.Popen([sys.executable, os.path.abspath(__file__), "run"],
                      close_fds=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                     stderr=subprocess.DEVNULL)
+                     stderr=subprocess.DEVNULL, **detach)
     deadline = time.time() + 240
     while time.time() < deadline:
         if os.path.exists(STATEFILE) and os.path.getmtime(STATEFILE) >= launch_time:
@@ -516,7 +532,13 @@ def cmd_stop():
         time.sleep(1)
     if pid_alive(pid):
         print("supervisor did not stop in time, terminating it (job object kills the stack)")
-        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+        if IS_WIN:
+            subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+        else:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except OSError:
+                pass
     try:
         os.remove(STOPFLAG)
     except OSError:

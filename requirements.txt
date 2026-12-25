@@ -3,7 +3,10 @@
 # No third-party Python packages are required: the keeper and installer
 # helpers use the Python standard library only.
 #
-# System prerequisites (Windows 10/11):
+# System prerequisites:
+#   Windows 10/11: PowerShell 5.1+, Python 3.9+, Go 1.24+, Node.js 20+, Git
+#   Linux (Kali/Debian/Ubuntu): bash, Python 3.9+, Go 1.24+, Node.js 20+, Git
+#                              build-essential only if Redis must be compiled
 #   Python 3.9+     https://www.python.org/downloads/
 #   Go 1.24+        https://go.dev/dl/            (builds MANTIS and ScopeSentry)
 #   Node.js 20+     https://nodejs.org/           (builds the web UI; npm included)
@@ -14,3 +17,4 @@
 #   Burp Suite + the MCP Server extension from the BApp Store (Burp MCP)
 #   Pillow          only needed to regenerate the favicon from a logo image
 #
+
